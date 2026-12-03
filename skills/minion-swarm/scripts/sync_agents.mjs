@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Run by the Lead from the target checkout. No network or global configuration.
+// Run by the Lead from the session checkout or workspace root. No network or global configuration.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { discoverWorkspace } from './workspace.mjs';
 
 const prefix = 'minion_swarm_';
 const validName = /^minion_swarm_[a-z_]+\.toml$/;
@@ -55,16 +56,19 @@ function loadBundle() {
 }
 function main() {
   if (process.argv.slice(2).some(arg => arg !== '--check')) die('Usage: sync_agents.mjs [--check]');
-  const root = fs.realpathSync(git(process.cwd(), 'rev-parse', '--show-toplevel').trim());
+  const workspace = discoverWorkspace();
+  const { root, mode } = workspace;
+  const single = mode === 'single';
   const projectCodex = path.join(root, '.codex');
   const agentDir = path.join(projectCodex, 'agents');
   directory(projectCodex); directory(agentDir);
   const gitPath = name => path.resolve(root, git(root, 'rev-parse', '--git-path', name).trim());
-  const stateDir = gitPath('minion-swarm');
+  const stateDir = single ? gitPath('minion-swarm') : path.join(projectCodex, 'minion-swarm');
   const manifestPath = path.join(stateDir, 'agents.json');
   const lock = path.join(stateDir, 'agents-sync.lock');
-  const excludePath = gitPath('info/exclude');
-  directory(path.dirname(stateDir)); directory(stateDir); directory(path.dirname(excludePath));
+  const excludePath = single ? gitPath('info/exclude') : null;
+  directory(path.dirname(stateDir)); directory(stateDir);
+  if (single) directory(path.dirname(excludePath));
   const definitions = loadBundle();
   const hashes = Object.fromEntries(Object.entries(definitions).map(([name, value]) => [name, value.sha256]));
   const revisions = Object.fromEntries(Object.entries(definitions).map(([name, value]) => [name.slice(0, -5), value.revision]));
@@ -83,7 +87,7 @@ function main() {
     }
     const names = [...new Set([...Object.keys(hashes), ...Object.keys(managed.files)])].sort();
     const gitFiles = names.map(name => `.codex/agents/${name}`);
-    if (git(root, 'ls-files', '-z', '--', ...gitFiles)) die('Factory agent path is tracked; will not alter tracked files.');
+    if (single && git(root, 'ls-files', '-z', '--', ...gitFiles)) die('Factory agent path is tracked; will not alter tracked files.');
     const writes = [], removals = [];
     for (const name of names) {
       const dest = path.join(agentDir, name);
@@ -97,23 +101,23 @@ function main() {
     }
     // Local-only ignores keep factory materialization out of feature commits.
     // Keep exact entries; never rewrite .gitignore or remove other ignore rules.
-    const oldExclude = read(excludePath) ?? Buffer.alloc(0);
+    const oldExclude = (single ? read(excludePath) : null) ?? Buffer.alloc(0);
     const lines = new Set(oldExclude.toString('utf8').split(/\r?\n/));
-    const missing = gitFiles.map(p => `/${p}`).filter(p => !lines.has(p));
+    const missing = single ? gitFiles.map(p => `/${p}`).filter(p => !lines.has(p)) : [];
     const needsManifest = !previous || !previous.equals(nextManifest);
     const changed = writes.length > 0 || removals.length > 0 || missing.length > 0 || needsManifest;
-    const result = { status: changed ? (check ? 'SYNC_REQUIRED' : 'SYNCHRONIZED') : 'UP_TO_DATE', root, digest, revisions, written: writes.length, removed: removals.length, registry_reload_may_be_required: writes.length > 0 || removals.length > 0 };
+    const result = { status: changed ? (check ? 'SYNC_REQUIRED' : 'SYNCHRONIZED') : 'UP_TO_DATE', root, mode, state_dir: stateDir, repositories: workspace.repositories, discovery_truncated: workspace.truncated, digest, revisions, written: writes.length, removed: removals.length, registry_reload_may_be_required: writes.length > 0 || removals.length > 0 };
     if (check && changed) { console.log(JSON.stringify(result)); return 2; }
     if (!check && changed) {
       fs.mkdirSync(agentDir, { recursive: true });
-      fs.mkdirSync(path.dirname(excludePath), { recursive: true });
+      if (single) fs.mkdirSync(path.dirname(excludePath), { recursive: true });
       if (missing.length) {
         const newline = oldExclude.length && !oldExclude.toString().endsWith('\n') ? '\n' : '';
         write(excludePath, Buffer.concat([oldExclude, Buffer.from(`${newline}\n# Minion Swarm generated local agents\n${missing.join('\n')}\n`)]));
       }
       // Verify effective excludes before touching agent files. A repository-level
       // negation can override info/exclude; report rather than stage setup files.
-      for (const rel of Object.keys(hashes).map(name => `.codex/agents/${name}`)) {
+      for (const rel of single ? Object.keys(hashes).map(name => `.codex/agents/${name}`) : []) {
         try { git(root, 'check-ignore', '--no-index', '--', rel); }
         catch { die(`Generated agent path is not ignored: ${rel}. Resolve repository ignore policy.`); }
       }
@@ -124,8 +128,10 @@ function main() {
     for (const [name, wanted] of Object.entries(definitions)) {
       const content = read(path.join(agentDir, name));
       if (!content || hash(content) !== wanted.sha256) die(`Verification failed for ${name}`);
-      try { git(root, 'check-ignore', '--no-index', '--', `.codex/agents/${name}`); }
-      catch { die(`Generated agent path is not ignored: ${name}`); }
+      if (single) {
+        try { git(root, 'check-ignore', '--no-index', '--', `.codex/agents/${name}`); }
+        catch { die(`Generated agent path is not ignored: ${name}`); }
+      }
     }
     console.log(JSON.stringify(result));
     return 0;
