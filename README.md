@@ -14,7 +14,7 @@ For a project-only skill, omit `-g`. Start Codex in a trusted Git checkout or in
 $minion-swarm Implement <feature or issue>.
 ```
 
-The Lead detects single-repo or workspace mode and automatically synchronizes the ten factory-specific native agents once in the detected root `.codex/agents/`. No separate installer or Python is required. The synchronizer uses Node.js 18+ and Git, never modifies global agent definitions or existing Codex config, protects user-edited files, and keeps generated files out of feature commits (local Git excludes in single mode; non-Git parent in workspace mode). If Codex has cached its agent registry, restart the session and invoke the factory again.
+The Lead detects single-repo or workspace mode automatically. `AGENTS.md` and the ten canonical TOML role definitions ship with the skill; the Lead synchronizes native Codex registrations at the **skill installation scope**, not the target repository. With `-g`, the skill is at `~/.agents/skills/minion-swarm/` and the ten native registrations are shared in `$CODEX_HOME/agents/` (default `~/.codex/agents/`). Project installation registers once in the installation owner's `.codex/agents/`. Global registration never writes repo agent files or Git excludes. No manual installer or Python is required. The synchronizer uses Node.js and Git, preserves existing instructions, unrelated agents and configuration, and detects locally modified definitions. Restart Codex if its registry is cached.
 
 ## Workspace example
 
@@ -29,7 +29,7 @@ Launch Codex from `workspace/` and invoke `$minion-swarm Add a new API field and
 
 ## Migrating from previous versions
 
-Install `minion-swarm` using the command above; the skill has a new identifier, so a normal update of `minions-factory` or `software-factory` may not migrate it. Finish active runs under their original skill version before switching. Single-repo runs use `git rev-parse --git-path minion-swarm` for local state; workspace runs use `<workspace>/.codex/minion-swarm/`. Earlier `minions_factory_*`, `software_factory_*` and `sf_*` agents and old run records remain untouched and are never dispatched by Minion Swarm. Review and remove the old installation separately if no longer needed.
+Install `minion-swarm` using the command above; the skill has a new identifier, so a normal update of `minions-factory` or `software-factory` may not migrate it. Finish active runs under their original skill version before switching. Single-repo runs use `git rev-parse --git-path minion-swarm` for local state; workspace runs use `<workspace>/.codex/minion-swarm/`. Earlier `minions_factory_*`, `software_factory_*` and `sf_*` agents and old run records remain untouched and are never dispatched by Minion Swarm. Review and remove the old installation separately if no longer needed. Earlier per-repository `minion_swarm_*` registrations are not automatically removed; if they shadow the new registry, the Lead reports the conflict and asks for authorized cleanup of verified managed copies.
 
 ## Update
 
@@ -37,4 +37,4 @@ Install `minion-swarm` using the command above; the skill has a new identifier, 
 npx skills update
 ```
 
-The next factory invocation refreshes the project-local agents from the installed skill. See [installation](skills/minion-swarm/references/installation.md) for model settings, permissions and verification, and [workflow](skills/minion-swarm/SKILL.md) for the full factory protocol.
+The next factory invocation refreshes the agents in the selected installation scope. See [installation](skills/minion-swarm/references/installation.md) for model settings, permissions and verification, and [workflow](skills/minion-swarm/SKILL.md) for the full factory protocol.

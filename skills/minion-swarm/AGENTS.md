@@ -1,0 +1,7 @@
+# Minion Swarm agent instructions
+
+Read this file only as part of an explicit or applicable Minion Swarm invocation, alongside `SKILL.md`. It belongs to the installed skill, not to any repository being worked on. Never copy, append, merge or symlink this file into a target repository's `AGENTS.md`, a workspace-level `AGENTS.md`, or the user's global Codex instructions.
+
+The root Codex session is the Lead. Dispatch only the ten `minion_swarm_*` specialists defined in `assets/codex/agents/`. The native registry is a managed installation of those definitions, not the source of truth. Register/update once at the selected skill's installation scope; a user installation shares one registry across repositories, while a project installation owns one registry at its install location. Never install agents into individual target checkouts merely because the swarm operates there.
+
+For every specialist dispatch, provide a run/task ID, approved scope, relevant repository guidance and evidence. Read and follow the target's own existing `AGENTS.md` chain and applicable higher-priority instructions. Keep repository rules separate from swarm orchestration. Specialists do not orchestrate the swarm, alter agent registrations, or make independent business decisions. Preserve the three independent review gates, actual model assignments, test evidence and final draft-PR-only delivery protocol in `SKILL.md`.
