@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const prefix = 'software_factory_';
-const validName = /^software_factory_[a-z_]+\.toml$/;
+const prefix = 'minions_factory_';
+const validName = /^minions_factory_[a-z_]+\.toml$/;
 const expectedRoles = ['explorer_cheap', 'explorer_smart', 'planner', 'plan_reviewer',
   'implementer_cheap', 'implementer_smart', 'security_reviewer',
   'code_architecture_reviewer', 'feature_reviewer', 'git'];
-const stamp = '__SOFTWARE_FACTORY_DEFINITION_SHA256__';
+const stamp = '__MINIONS_FACTORY_DEFINITION_SHA256__';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const die = message => { throw new Error(message); };
 const check = process.argv.includes('--check');
@@ -60,7 +60,7 @@ function main() {
   const agentDir = path.join(projectCodex, 'agents');
   directory(projectCodex); directory(agentDir);
   const gitPath = name => path.resolve(root, git(root, 'rev-parse', '--git-path', name).trim());
-  const stateDir = gitPath('software-factory');
+  const stateDir = gitPath('minions-factory');
   const manifestPath = path.join(stateDir, 'agents.json');
   const lock = path.join(stateDir, 'agents-sync.lock');
   const excludePath = gitPath('info/exclude');
@@ -109,7 +109,7 @@ function main() {
       fs.mkdirSync(path.dirname(excludePath), { recursive: true });
       if (missing.length) {
         const newline = oldExclude.length && !oldExclude.toString().endsWith('\n') ? '\n' : '';
-        write(excludePath, Buffer.concat([oldExclude, Buffer.from(`${newline}\n# Software Factory generated local agents\n${missing.join('\n')}\n`)]));
+        write(excludePath, Buffer.concat([oldExclude, Buffer.from(`${newline}\n# Minions Factory generated local agents\n${missing.join('\n')}\n`)]));
       }
       // Verify effective excludes before touching agent files. A repository-level
       // negation can override info/exclude; report rather than stage setup files.
@@ -132,4 +132,4 @@ function main() {
   } finally { if (!check) fs.rmdirSync(lock); }
 }
 try { process.exitCode = main(); }
-catch (error) { console.error(`Software Factory bootstrap blocked: ${error.message}`); process.exitCode = 1; }
+catch (error) { console.error(`Minions Factory bootstrap blocked: ${error.message}`); process.exitCode = 1; }

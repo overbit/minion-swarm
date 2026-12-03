@@ -9,16 +9,16 @@ The ten TOML templates in `assets/codex/agents/` are the factory's sole agent so
 | Role | Custom agent name | Class |
 |---|---|---|
 | Lead (root) | main Codex session | SMART |
-| Bounded exploration | `software_factory_explorer_cheap` | CHEAP |
-| Complex exploration | `software_factory_explorer_smart` | SMART |
-| Planner | `software_factory_planner` | SMART |
-| Independent plan review | `software_factory_plan_reviewer` | SMART |
-| Bounded implementation/remediation | `software_factory_implementer_cheap` | CHEAP |
-| Complex implementation/remediation | `software_factory_implementer_smart` | SMART |
-| Independent security review | `software_factory_security_reviewer` | SMART |
-| Independent code/architecture review | `software_factory_code_architecture_reviewer` | SMART |
-| Independent feature/spec review | `software_factory_feature_reviewer` | SMART |
-| Commit/push/draft PR | `software_factory_git` | CHEAP |
+| Bounded exploration | `minions_factory_explorer_cheap` | CHEAP |
+| Complex exploration | `minions_factory_explorer_smart` | SMART |
+| Planner | `minions_factory_planner` | SMART |
+| Independent plan review | `minions_factory_plan_reviewer` | SMART |
+| Bounded implementation/remediation | `minions_factory_implementer_cheap` | CHEAP |
+| Complex implementation/remediation | `minions_factory_implementer_smart` | SMART |
+| Independent security review | `minions_factory_security_reviewer` | SMART |
+| Independent code/architecture review | `minions_factory_code_architecture_reviewer` | SMART |
+| Independent feature/spec review | `minions_factory_feature_reviewer` | SMART |
+| Commit/push/draft PR | `minions_factory_git` | CHEAP |
 
 Defaults: SMART = `gpt-6.2-sol`, high effort; CHEAP = `gpt-6-luna`, high effort. For the hardest work, the operator can configure the source bundle SMART definitions and root to `gpt-6.2-astra` with a supported effort. Luna is intended for narrow, predictable tasks; high effort is the documented starting recommendation for Luna subagents. Verify availability for the actual account, provider and CLI. Never silently switch mandatory roles to a different tier. Escalate a bounded task to the SMART counterpart when complex or unsuccessful; Git remains CHEAP.
 
@@ -37,11 +37,11 @@ Give each spawn a bounded task: run/task ID, role, repository/worktree, base/hea
 
 Native subagents may share a checkout; spawning alone is not write isolation. Parallelize only disjoint owned paths and non-conflicting build/test work; use explicitly assigned Git worktrees for isolated changes when necessary, or serialize. Never have multiple agents mutate the same index or branch. Integrate results into one candidate before review. Preserve user work and stop on unexpected changes; do not stash/reset/clean or overwrite to manufacture a clean tree.
 
-Before every review, prefer a committed candidate from `software_factory_git`; record `git rev-parse HEAD`, `git rev-parse HEAD^{tree}`, base and `git status --porcelain` and verify the relevant candidate is clean and contains no unrelated work. Give the reviewers the exact base and candidate IDs (e.g. inspect `git diff <base> <candidate>`), plan and test evidence. Verify the snapshot and status after reviewers finish; invalidate results if the actual code or relevant workspace changed, then re-run all three. If a clean candidate cannot be established without disturbing user changes, isolate it or block. A commit metadata-only change can retain review evidence only when the tree and relevant base/plan are proven identical; code changes always require fresh review. Do not treat isolated partial reviews as an integrated review.
+Before every review, prefer a committed candidate from `minions_factory_git`; record `git rev-parse HEAD`, `git rev-parse HEAD^{tree}`, base and `git status --porcelain` and verify the relevant candidate is clean and contains no unrelated work. Give the reviewers the exact base and candidate IDs (e.g. inspect `git diff <base> <candidate>`), plan and test evidence. Verify the snapshot and status after reviewers finish; invalidate results if the actual code or relevant workspace changed, then re-run all three. If a clean candidate cannot be established without disturbing user changes, isolate it or block. A commit metadata-only change can retain review evidence only when the tree and relevant base/plan are proven identical; code changes always require fresh review. Do not treat isolated partial reviews as an integrated review.
 
 ## Git and delivery
 
-Use `software_factory_git` alone for commits and delivery. The Lead supplies exact allowed paths/hunks, expected branch/head, and later validated tree/head and base. Keep commits atomic and semantic. A staged unrelated change is a blocker, not something to unstage automatically. Use `gh pr create --draft --base <base> --head <branch> --title <title> --body-file <file>` when GitHub CLI is available and authorized; use `gh pr list`/`gh pr view` to check for duplicates and confirm draft status, URL and refs. An existing non-draft or mismatched PR must be reported rather than silently modified. Never merge or mark ready. For other Git hosts, use an authorized draft-PR equivalent only when it preserves the same guarantees.
+Use `minions_factory_git` alone for commits and delivery. The Lead supplies exact allowed paths/hunks, expected branch/head, and later validated tree/head and base. Keep commits atomic and semantic. A staged unrelated change is a blocker, not something to unstage automatically. Use `gh pr create --draft --base <base> --head <branch> --title <title> --body-file <file>` when GitHub CLI is available and authorized; use `gh pr list`/`gh pr view` to check for duplicates and confirm draft status, URL and refs. An existing non-draft or mismatched PR must be reported rather than silently modified. Never merge or mark ready. For other Git hosts, use an authorized draft-PR equivalent only when it preserves the same guarantees.
 
 ## Resume and status
 

@@ -1,15 +1,17 @@
 ---
-name: software-factory
-description: Orchestrate a human-supervised software factory in Codex CLI using native named subagents that turns a feature request or issue into a validated draft pull request. Use when asked to plan and implement features, fix bugs, deliver repository changes, or run the software factory. Delegate codebase exploration, hierarchical planning, independent plan review, implementation and remediation to SMART or CHEAP sub-agents; enforce human approval for large or uncertain plans, three independent implementation reviews on every cycle, final requirements validation, and atomic semantic commits and draft PR creation by a CHEAP Git agent. Support explicit planning-only and resume requests. Do not use for ordinary conceptual coding questions or standalone reviews unless the factory workflow is requested.
+name: minions-factory
+description: Orchestrate Minions Factory, a human-supervised software engineering workflow in Codex CLI using native named subagents that turns a feature request or issue into a validated draft pull request. Use when asked to plan and implement features, fix bugs, deliver repository changes, or run Minions Factory. Delegate codebase exploration, hierarchical planning, independent plan review, implementation and remediation to SMART or CHEAP sub-agents; enforce human approval for large or uncertain plans, three independent implementation reviews on every cycle, final requirements validation, and atomic semantic commits and draft PR creation by a CHEAP Git agent. Support explicit planning-only and resume requests. Do not use for ordinary conceptual coding questions or standalone reviews unless the factory workflow is requested.
 ---
 
-# Software Factory
+# Minions Factory
+
+Coordinate the native specialist agents (the Minions) as one disciplined engineering team.
 
 Act as the **Lead Agent**, the human's single point of interaction and the accountable orchestrator. Turn a human-defined feature into the minimum secure, correct, reusable, tested implementation of the approved requirements. Prefer existing repository patterns over new abstractions. Do not silently expand scope or automatically merge a pull request.
 
 ## 1. Establish the run
 
-Run as the **root Codex session**, not as a child agent. If invoked inside a `software_factory_*` specialist, return control to the Lead; do not recursively orchestrate. Use only the factory's named custom agents, never generic built-in roles, roleplay or `codex exec` subprocesses for required delegation.
+Run as the **root Codex session**, not as a child agent. If invoked inside a `minions_factory_*` specialist, return control to the Lead; do not recursively orchestrate. Use only the factory's named custom agents, never generic built-in roles, roleplay or `codex exec` subprocesses for required delegation.
 
 ### Mandatory automatic agent bootstrap
 
@@ -60,11 +62,11 @@ For each approved plan or dependency-ready sub-plan:
 
 ### B. Independent three-way review
 
-After each integrated implementation or remediation cycle, freeze a candidate (prefer a committed tree from `software_factory_git`; verify HEAD, tree and relevant worktree state before/after reviews). Spawn **exactly these three fresh independent SMART custom agents**, in parallel if supported, wait for all results, and compare verdicts against the same code snapshot and approved plan:
+After each integrated implementation or remediation cycle, freeze a candidate (prefer a committed tree from `minions_factory_git`; verify HEAD, tree and relevant worktree state before/after reviews). Spawn **exactly these three fresh independent SMART custom agents**, in parallel if supported, wait for all results, and compare verdicts against the same code snapshot and approved plan:
 
-1. **Security Reviewer (`software_factory_security_reviewer`):** security controls, trust boundaries, vulnerabilities, data integrity and regressions.
-2. **Code Quality, Simplification and Architecture Reviewer (`software_factory_code_architecture_reviewer`):** coding standards, minimal scope, simplicity, reuse, maintainability, existing architectural patterns and unauthorized architectural deviations.
-3. **Feature and Specification Reviewer (`software_factory_feature_reviewer`):** functional correctness, approved requirements and acceptance criteria, tests, edge cases, compatibility, omissions and scope creep.
+1. **Security Reviewer (`minions_factory_security_reviewer`):** security controls, trust boundaries, vulnerabilities, data integrity and regressions.
+2. **Code Quality, Simplification and Architecture Reviewer (`minions_factory_code_architecture_reviewer`):** coding standards, minimal scope, simplicity, reuse, maintainability, existing architectural patterns and unauthorized architectural deviations.
+3. **Feature and Specification Reviewer (`minions_factory_feature_reviewer`):** functional correctness, approved requirements and acceptance criteria, tests, edge cases, compatibility, omissions and scope creep.
 
 Reviewers must inspect the actual changes and relevant context, not just implementation summaries. Use fresh independent reviewer executions (not the implementer or one agent impersonating multiple reviewers). Reviewers do not change production code. Record `PASS`, `FAIL` or `BLOCKED`, with evidence and findings for each role and the reviewed snapshot.
 

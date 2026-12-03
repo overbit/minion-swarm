@@ -1,0 +1,4 @@
+interface:
+  display_name: "Minions Factory"
+  short_description: "Orchestrate native Codex agents from plan to draft PR."
+  default_prompt: "Use $minions-factory to deliver the requested feature through the full review workflow."
