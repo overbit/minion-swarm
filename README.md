@@ -5,7 +5,7 @@ A team of specialized Minions, led by a single accountable Codex session, turnin
 ## Install
 
 ```sh
-npx skills add overbit/software-factory --skill minions-factory -a codex -g -y
+npx skills add overbit/minion-swarm --skill minions-factory -a codex -g -y
 ```
 
 For a project-only skill, omit `-g`. Start Codex in a trusted Git checkout and invoke:

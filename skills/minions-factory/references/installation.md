@@ -7,13 +7,13 @@ Use a current Codex CLI with native custom agents, Node.js 18+ (already needed f
 For all your repositories:
 
 ```sh
-npx skills add overbit/software-factory --skill minions-factory -a codex -g -y
+npx skills add overbit/minion-swarm --skill minions-factory -a codex -g -y
 ```
 
 Or, from the target repository, for that repository only:
 
 ```sh
-npx skills add overbit/software-factory --skill minions-factory -a codex -y
+npx skills add overbit/minion-swarm --skill minions-factory -a codex -y
 ```
 
 Start Codex in a trusted Git checkout. In the composer, invoke:
