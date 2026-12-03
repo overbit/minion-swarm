@@ -1,0 +1,59 @@
+# Codex CLI runtime
+
+## Native roles and model routing
+
+The interactive root Codex session is the Lead. Use the native subagent lifecycle exposed to that session: spawn by custom agent name, send/steer as needed, wait for all required results, close completed threads to free capacity. Use actual tool schemas present in the session; do not hard-code internal tool names or fabricate thread IDs. `/subagents` lets the human inspect or switch threads; `/agents` shows the broader agent command center. Keep business decisions in the root thread.
+
+The ten TOML templates in `assets/codex/agents/` are the factory's sole agent source. At each invocation/resume, the Lead must run the bundled Node synchronizer described in [installation.md](installation.md) from the target Git checkout. It materializes namespaced definitions in the repository root `.codex/agents/` with a per-template revision stamp, tracks ownership in local Git metadata and ignores only generated paths via local Git exclude. No user-wide agents are installed, no built-in roles are overridden, and unrelated agents remain untouched. Use exact `name` values. The factory-specific roles are intended only for dispatch by the Lead with a run/task ID; Codex's project registry is not a separate access-control boundary. The pinned model/effort values take precedence over spawn defaults; do not rely on overrides. For model changes, update the trusted source bundle rather than editing generated files (which are protected from overwrites).
+
+| Role | Custom agent name | Class |
+|---|---|---|
+| Lead (root) | main Codex session | SMART |
+| Bounded exploration | `software_factory_explorer_cheap` | CHEAP |
+| Complex exploration | `software_factory_explorer_smart` | SMART |
+| Planner | `software_factory_planner` | SMART |
+| Independent plan review | `software_factory_plan_reviewer` | SMART |
+| Bounded implementation/remediation | `software_factory_implementer_cheap` | CHEAP |
+| Complex implementation/remediation | `software_factory_implementer_smart` | SMART |
+| Independent security review | `software_factory_security_reviewer` | SMART |
+| Independent code/architecture review | `software_factory_code_architecture_reviewer` | SMART |
+| Independent feature/spec review | `software_factory_feature_reviewer` | SMART |
+| Commit/push/draft PR | `software_factory_git` | CHEAP |
+
+Defaults: SMART = `gpt-6.2-sol`, high effort; CHEAP = `gpt-6-luna`, high effort. For the hardest work, the operator can configure the source bundle SMART definitions and root to `gpt-6.2-astra` with a supported effort. Luna is intended for narrow, predictable tasks; high effort is the documented starting recommendation for Luna subagents. Verify availability for the actual account, provider and CLI. Never silently switch mandatory roles to a different tier. Escalate a bounded task to the SMART counterpart when complex or unsuccessful; Git remains CHEAP.
+
+## Capability preflight
+
+- Execute automatic bootstrap first; confirm the named roles are visible in the current session, native subagents enabled, and the root is using the intended SMART model. Compare the helper digest before each dispatch batch (`--check`), and each specialist's self-reported `factory_agent_revision` against the corresponding template revision. Do not accept a cached or mismatched role; reload/restart the session if necessary. Check agent configuration sources for duplicate names or unexpected overrides. Confirm agents can inspect the same repository and snapshot. If the available runtime cannot expose named custom agents, model selection or separate threads, stop at the affected gate; do not simulate independent reviews.
+- Confirm repository instructions (`AGENTS.md` and nested guidance), access, current branch, base, working tree, and available commands/tests. Confirm an authorized feature branch or isolated worktree. Check `git` and authenticated `gh` (or an authorized equivalent connector) for delivery. Do not install connectors or change permissions during a factory run without explicit authorization.
+- Configure concurrency to accommodate at least three reviewers. Recommended `agents.max_concurrent_threads_per_session = 6`; use the actual limit and close finished threads. Queue independent agents if slots are scarce; keep all three reviews independent even if sequential. Do not spawn grandchildren. Keep a Git agent thread only when useful and capacity permits; otherwise reopen the same named role.
+- Use native Codex plan/progress tracking when available; the factory plan and ledger remain the source of truth. A native Plan mode session is for planning only until the human switches to an implementation-capable mode. Never interpret a native mode switch or sandbox permission as approval of a specific unapproved master plan. If a run awaits a human decision, stop at that gate and return a concise decision request.
+- Respect parent sandbox, approval and provider settings. Codex custom agent files do not override the parent's sandbox or approval policy. Read-only exploration/review is a behavioral restriction, not a separate security sandbox. When possible use a read-only parent mode for a review-only phase; otherwise freeze and check the candidate before and after. No reviewer is permitted to edit files, stage, commit or push. Do not suppress tool approvals; approval requests may come from inactive threads.
+- A non-interactive session cannot reliably collect new approvals. For human-gated features, prefer interactive CLI; otherwise report `AWAITING_HUMAN_APPROVAL` or `BLOCKED` and resume only with recorded explicit decisions. Never use unrestricted permissions as a workaround.
+
+## Dispatch and isolation
+
+Give each spawn a bounded task: run/task ID, role, repository/worktree, base/head/tree, plan revision and criteria, relevant evidence, allowed file scope, expected output and no-recursion rule. Pass the plan and actual evidence rather than expecting full parent history to be inherited. Use a fresh planner-independent agent for plan review; use three fresh separate reviewer threads for every implementation cycle. Do not include another reviewer's verdict as a desired answer. Wait for all before consolidating. Close threads after saving their outputs; never treat timeout, interruption or missing output as PASS.
+
+Native subagents may share a checkout; spawning alone is not write isolation. Parallelize only disjoint owned paths and non-conflicting build/test work; use explicitly assigned Git worktrees for isolated changes when necessary, or serialize. Never have multiple agents mutate the same index or branch. Integrate results into one candidate before review. Preserve user work and stop on unexpected changes; do not stash/reset/clean or overwrite to manufacture a clean tree.
+
+Before every review, prefer a committed candidate from `software_factory_git`; record `git rev-parse HEAD`, `git rev-parse HEAD^{tree}`, base and `git status --porcelain` and verify the relevant candidate is clean and contains no unrelated work. Give the reviewers the exact base and candidate IDs (e.g. inspect `git diff <base> <candidate>`), plan and test evidence. Verify the snapshot and status after reviewers finish; invalidate results if the actual code or relevant workspace changed, then re-run all three. If a clean candidate cannot be established without disturbing user changes, isolate it or block. A commit metadata-only change can retain review evidence only when the tree and relevant base/plan are proven identical; code changes always require fresh review. Do not treat isolated partial reviews as an integrated review.
+
+## Git and delivery
+
+Use `software_factory_git` alone for commits and delivery. The Lead supplies exact allowed paths/hunks, expected branch/head, and later validated tree/head and base. Keep commits atomic and semantic. A staged unrelated change is a blocker, not something to unstage automatically. Use `gh pr create --draft --base <base> --head <branch> --title <title> --body-file <file>` when GitHub CLI is available and authorized; use `gh pr list`/`gh pr view` to check for duplicates and confirm draft status, URL and refs. An existing non-draft or mismatched PR must be reported rather than silently modified. Never merge or mark ready. For other Git hosts, use an authorized draft-PR equivalent only when it preserves the same guarantees.
+
+## Resume and status
+
+Maintain the structured ledger described in [records.md](records.md), preferably under local Git metadata. Keep only the Lead as writer. On `codex resume` or a resumed/fresh factory session, synchronize first, check the stored bundle digest, and recover the ledger and verify exact plan revision, approval, repository state, candidate, tests and review evidence before resuming. Do not assume saved threads are still active; re-spawn missing reviewers if evidence is absent. `/subagents` exposes individual native threads; milestone summaries stay in the root. Do not equate native thread completion with successful factory delivery.
+
+## Documentation
+
+Checked 2026-12-03 against official Codex documentation:
+- https://learn.chatgpt.com/docs/agent-configuration/subagents
+- https://learn.chatgpt.com/docs/config-file/config-reference
+- https://learn.chatgpt.com/docs/models?surface=cli
+- https://learn.chatgpt.com/docs/build-skills
+- https://learn.chatgpt.com/docs/developer-commands?surface=cli
+
+Use the currently installed CLI and current official docs if a capability or key has changed. If an account, version, permission or capability blocks the required workflow, identify the exact blocker and stop at the affected gate. Do not fabricate model selection, agent runs, tests, commits or PRs.
